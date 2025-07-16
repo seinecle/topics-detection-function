@@ -54,9 +54,8 @@ public class TopicDetectionFunction {
     Map<Integer, Multiset<String>> topicsNumberToKeyTerms;
     String gexfOfSemanticNetwork;
     boolean removeAccents = false;
-    private String sessionId = "";
     private String callbackURL = "";
-    private String dataPersistenceId = "";
+    private String jobId = "";
     private boolean messagesEnabled = false;
 
     public Map<Integer, Multiset<Integer>> getLinesAndTheirKeyTopics() {
@@ -85,10 +84,9 @@ public class TopicDetectionFunction {
         function.findTopicsInGexf(gm, 70);
     }
 
-    public void setSessionIdAndCallbackURL(String sessionId, String callbackURL, String dataPersistenceId) {
-        this.sessionId = sessionId;
+    public void setSessionIdAndCallbackURL(String callbackURL, String dataPersistenceId) {
         this.callbackURL = callbackURL;
-        this.dataPersistenceId = dataPersistenceId;
+        this.jobId = dataPersistenceId;
         messagesEnabled = true;
     }
 
@@ -96,7 +94,7 @@ public class TopicDetectionFunction {
         CowoFunction cowo = new CowoFunction();
         cowo.setFlattenToAScii(removeAccents);
         if (messagesEnabled) {
-            cowo.setSessionIdAndCallbackURL(sessionId, callbackURL, dataPersistenceId);
+            cowo.setSessionIdAndCallbackURL(callbackURL, jobId);
         }
         String gexf = cowo.analyze(mapOfLines, selectedLanguage, userSuppliedStopwords, minCharNumber, shouldreplaceStopwords, isScientificCorpus, false, false, 3, minTermFreq, "none", maxNGrams, lemmatize);
 
