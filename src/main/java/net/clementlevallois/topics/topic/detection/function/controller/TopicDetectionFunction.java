@@ -102,7 +102,7 @@ public class TopicDetectionFunction {
 
         topicsNumberToKeyTerms = findTopicsInGexf(gm, precisionModularity);
 
-        try (var scope = new StructuredTaskScope.ShutdownOnFailure()) {
+        try (var scope = StructuredTaskScope.open()) {
             for (Map.Entry<Integer, String> nextLine : mapOfLines.entrySet()) {
                 scope.fork(() -> {
                     Integer lineNumber = nextLine.getKey();
@@ -124,8 +124,7 @@ public class TopicDetectionFunction {
                 });
             }
             scope.join();
-            scope.throwIfFailed();
-        } catch (InterruptedException | ExecutionException ex) {
+        } catch (InterruptedException ex) {
             Exceptions.printStackTrace(ex);
         }
     }
