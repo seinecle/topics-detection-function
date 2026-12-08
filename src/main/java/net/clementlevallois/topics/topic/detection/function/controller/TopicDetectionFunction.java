@@ -17,6 +17,8 @@ import java.util.TreeMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.StructuredTaskScope;
 import net.clementlevallois.cowo.controller.CowoFunction;
+import net.clementlevallois.cowo.controller.CowoProgress;
+import net.clementlevallois.cowo.controller.JobNotifier;
 import net.clementlevallois.utils.Multiset;
 import org.gephi.appearance.api.AppearanceController;
 import org.gephi.appearance.api.AppearanceModel;
@@ -54,9 +56,7 @@ public class TopicDetectionFunction {
     Map<Integer, Multiset<String>> topicsNumberToKeyTerms;
     String gexfOfSemanticNetwork;
     boolean removeAccents = false;
-    private String callbackURL = "";
-    private String jobId = "";
-    private boolean messagesEnabled = false;
+    private CowoProgress progress = CowoProgress.NONE;
 
     public Map<Integer, Multiset<Integer>> getLinesAndTheirKeyTopics() {
         return linesAndTheirKeyTopics;
@@ -85,16 +85,15 @@ public class TopicDetectionFunction {
     }
 
     public void setSessionIdAndCallbackURL(String callbackURL, String dataPersistenceId) {
-        this.callbackURL = callbackURL;
-        this.jobId = dataPersistenceId;
-        messagesEnabled = true;
+        setProgressListener(new JobNotifier(callbackURL, dataPersistenceId));
+    }
+
+    public void setProgressListener(CowoProgress progress) {
+        this.progress = java.util.Objects.requireNonNull(progress);
     }
 
     public void analyze(TreeMap<Integer, String> mapOfLines, String selectedLanguage, Set<String> userSuppliedStopwords, boolean shouldreplaceStopwords, boolean isScientificCorpus, int precisionModularity, int maxNGrams, int minCharNumber, int minTermFreq, boolean lemmatize) {
-        CowoFunction cowo = new CowoFunction();
-        if (messagesEnabled) {
-            cowo.setSessionIdAndCallbackURL(callbackURL, jobId);
-        }
+        CowoFunction cowo = new CowoFunction(progress);
         // Parameters: lines, langCodes, userStopwords, minChar, repStop, isSci, rmNames, rmAccents, minCooc, minTerm, corr, maxNGram, lemmatize
         String gexf = cowo.analyze(mapOfLines, selectedLanguage, userSuppliedStopwords, minCharNumber, shouldreplaceStopwords, isScientificCorpus, false, removeAccents, 3, minTermFreq, "none", maxNGrams, lemmatize);
 
