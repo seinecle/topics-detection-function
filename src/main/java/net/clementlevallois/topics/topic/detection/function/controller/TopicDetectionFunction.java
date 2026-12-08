@@ -92,16 +92,17 @@ public class TopicDetectionFunction {
 
     public void analyze(TreeMap<Integer, String> mapOfLines, String selectedLanguage, Set<String> userSuppliedStopwords, boolean shouldreplaceStopwords, boolean isScientificCorpus, int precisionModularity, int maxNGrams, int minCharNumber, int minTermFreq, boolean lemmatize) {
         CowoFunction cowo = new CowoFunction();
-        cowo.setFlattenToAScii(removeAccents);
         if (messagesEnabled) {
             cowo.setSessionIdAndCallbackURL(callbackURL, jobId);
         }
-        String gexf = cowo.analyze(mapOfLines, selectedLanguage, userSuppliedStopwords, minCharNumber, shouldreplaceStopwords, isScientificCorpus, false, false, 3, minTermFreq, "none", maxNGrams, lemmatize);
+        // Parameters: lines, langCodes, userStopwords, minChar, repStop, isSci, rmNames, rmAccents, minCooc, minTerm, corr, maxNGram, lemmatize
+        String gexf = cowo.analyze(mapOfLines, selectedLanguage, userSuppliedStopwords, minCharNumber, shouldreplaceStopwords, isScientificCorpus, false, removeAccents, 3, minTermFreq, "none", maxNGrams, lemmatize);
 
         GraphModel gm = importGexfAsGraph(gexf);
 
         topicsNumberToKeyTerms = findTopicsInGexf(gm, precisionModularity);
 
+        Map<Integer, Multiset<Integer>> currentLines = new HashMap<>();
         try (var scope = StructuredTaskScope.open()) {
             for (Map.Entry<Integer, String> nextLine : mapOfLines.entrySet()) {
                 scope.fork(() -> {
@@ -117,15 +118,18 @@ public class TopicDetectionFunction {
                             }
                         }
                     }
-                    synchronized (linesAndTheirKeyTopics) {
-                        linesAndTheirKeyTopics.put(lineNumber, keyTopicsForThisLine);
+                    synchronized (currentLines) {
+                        currentLines.put(lineNumber, keyTopicsForThisLine);
                     }
                     return null;
                 });
             }
             scope.join();
+            linesAndTheirKeyTopics.clear();
+            linesAndTheirKeyTopics.putAll(currentLines);
         } catch (InterruptedException ex) {
-            Exceptions.printStackTrace(ex);
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Topic assignment was interrupted", ex);
         }
     }
 

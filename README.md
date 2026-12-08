@@ -2,20 +2,17 @@
 
 Identify key topics in your texts
 
-# Based on the new version of Cowo
+## From text to topics
 
-Cowo turns a text into a network. I have [updated it recently](https://github.com/seinecle/cowo-function) to make it more readable and easier to maintain.
+Pass a `TreeMap<Integer, String>` of numbered lines and analysis options to `TopicDetectionFunction.analyze`. [Cowo](https://github.com/seinecle/cowo-function) builds a semantic network. Gephi's Louvain algorithm groups connected terms and the library weights terms by their betweenness centrality within each community.
 
-"Topics detection" applies a Louvain algo on the network created by Cowo, and returns the most frequent terms in each community identified.
+Read `getTopicsNumberToKeyTerms()` for the community terms, `getLinesAndTheirKeyTopics()` for topic weights by input line ID, and `getGexfOfSemanticNetwork()` for the graph. Use one instance per concurrent job. The nocodefunctions workflow reads these same three outputs.
 
-# What's new
-
-Topics detection is meant to be called via an API. It is implemented in [Nocode Functions](https://nocodefunctions.com).
-
-The code base has been made cleaner.
+From the repository root, `mvn clean test` checks two analyses on the same instance, including which input line IDs are returned on the second call.
 
 # License
-Apache v.2
+
+[MIT License](LICENCE.md).
 
 # Author and attribution
 
